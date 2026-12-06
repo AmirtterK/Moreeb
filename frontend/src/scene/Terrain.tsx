@@ -83,6 +83,22 @@ function muTexture(t: TerrainData) {
 export const APRON = 260
 export const GROUND_Y = -12.5
 
+/** Height of the rendered terrain surface at (x, z): the physics grid inside the playable area, the decorative apron outside it. */
+export function surfaceY(t: TerrainData, x: number, z: number): number {
+  const { nx, nz, dx, x0, z0, heights } = t
+  const xL = x0 + (nx - 1) * dx, zL = z0 + (nz - 1) * dx
+  if (x >= x0 && x <= xL && z >= z0 && z <= zL) {
+    const fx = Math.min((x - x0) / dx, nx - 1.001), fz = Math.min((z - z0) / dx, nz - 1.001)
+    const i = Math.floor(fx), j = Math.floor(fz), ax = fx - i, az = fz - j
+    const h00 = heights[j * nx + i], h10 = heights[j * nx + i + 1], h01 = heights[(j + 1) * nx + i], h11 = heights[(j + 1) * nx + i + 1]
+    return (h00 * (1 - ax) + h10 * ax) * (1 - az) + (h01 * (1 - ax) + h11 * ax) * az
+  }
+  const ci = Math.min(nx - 1, Math.max(0, Math.round((x - x0) / dx)))
+  const cj = Math.min(nz - 1, Math.max(0, Math.round((z - z0) / dx)))
+  const d = Math.hypot(x - (x0 + ci * dx), z - (z0 + cj * dx))
+  const u = Math.min(1, d / APRON)
+  return GROUND_Y + (heights[cj * nx + ci] - GROUND_Y) * (1 - u) * (1 - u)
+}
 /** Axis values going outward from `start`: steps grow geometrically so the far flank needs few vertices. */
 function outward(start: number, dir: 1 | -1, dx: number) {
   const out: number[] = []

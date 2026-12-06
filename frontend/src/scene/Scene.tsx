@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls, PerformanceMonitor, Sky } from '@react-three/drei'
 import * as THREE from 'three'
 import { useApp } from '../store'
-import Terrain from './Terrain'
+import Terrain, { APRON, surfaceY } from './Terrain'
 import SurroundingHill from './SurroundingHill'
 import Truck from './Truck'
 import SandSpray from './SandSpray'
@@ -58,6 +58,20 @@ function Rig({ getState }: { getState: () => VehicleState | null }) {
   const smooth = useRef(new THREE.Vector3(0, 6, -20))
   const look = useRef(new THREE.Vector3(0, 3, 10))
   const sun = useRef<THREE.DirectionalLight>(null)
+  const terrain = useApp((s) => s.terrain)!
+
+  // Keep every camera above the dunes (and inside the ring of surrounding dunes) so the view never ends up underground.
+  const keepAbove = useMemo(() => {
+    const m = APRON + 40
+    const xa = terrain.x0 - m, xb = terrain.x0 + (terrain.nx - 1) * terrain.dx + m
+    const za = terrain.z0 - m, zb = terrain.z0 + (terrain.nz - 1) * terrain.dx + m
+    return (v: THREE.Vector3) => {
+      v.x = Math.min(xb, Math.max(xa, v.x))
+      v.z = Math.min(zb, Math.max(za, v.z))
+      const lowest = surfaceY(terrain, v.x, v.z) + 2
+      if (v.y < lowest) v.y = lowest
+    }
+  }, [terrain])
 
   useFrame((_, dt) => {
     const s = getState()
@@ -70,23 +84,29 @@ function Rig({ getState }: { getState: () => VehicleState | null }) {
     const k = 1 - Math.exp(-dt * 4)
     if (mode === 'chase') {
       const want = p.clone().addScaledVector(fwd, -15).add(new THREE.Vector3(0, 6.5, 0))
+      keepAbove(want)
       smooth.current.lerp(want, k)
       camera.position.copy(smooth.current)
+      keepAbove(camera.position)
       look.current.lerp(p.clone().addScaledVector(fwd, 8).add(new THREE.Vector3(0, 1.5, 0)), k)
       camera.lookAt(look.current)
     } else if (mode === 'side') {
       const want = p.clone().add(new THREE.Vector3(34, 6, 4))
+      keepAbove(want)
       smooth.current.lerp(want, k)
       camera.position.copy(smooth.current)
+      keepAbove(camera.position)
       look.current.lerp(p.clone().add(new THREE.Vector3(0, 2, 6)), k)
       camera.lookAt(look.current)
     } else if (mode === 'analysis') {
       camera.position.lerp(new THREE.Vector3(150, 120, -55), k)
+      keepAbove(camera.position)
       look.current.lerp(new THREE.Vector3(0, 28, 105), k)
       camera.lookAt(look.current)
     } else if (controls.current) {
       controls.current.target.lerp(p.clone().add(new THREE.Vector3(0, 1.5, 0)), k)
       controls.current.update()
+      keepAbove(camera.position)
     }
     if (sun.current) {
       sun.current.position.set(p.x + 90, p.y + 120, p.z - 60)
