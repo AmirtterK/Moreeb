@@ -139,7 +139,15 @@ def get_vehicle():
 
 @app.get("/api/preview")
 def preview():
-    """Real physics: drop the truck at the start line and let the suspension settle."""
+    """Real physics: the truck as it will stand when training starts, with the suspension settled."""
+    s = session
+    if s is not None and s.status == "idle":
+        # idle: the next episode starts from the env's own (random) start pose, so show that instead of a fixed pose,
+        # otherwise the truck jumps sideways the moment Start is pressed
+        try:
+            return clean(s.env.veh.state_dict())
+        except Exception:
+            pass
     veh = Vehicle(terrain)
     veh.reset(0.0, 6.0, 0.0)
     veh.step_n(120, 1 / 120, 0.0, 0.0, 1.0)
