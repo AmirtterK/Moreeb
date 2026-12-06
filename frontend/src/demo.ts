@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { live, resetLive } from './live'
 import { useApp } from './store'
 import { hooks, onMessage } from './ws'
-import type { Config } from './types'
+import type { Config, VehicleState } from './types'
 
 /**
  * Demo mode = the live train mode, recorded.
@@ -160,6 +160,13 @@ function frameMsg(i: number) {
   }
 }
 
+/** The truck's pose at frame 0, so the idle scene shows where episode 1 starts (the stored preview pose is from another run, so the truck jumped when Start was pressed). */
+function startPose(): VehicleState {
+  return {
+    p: gv16('p', 3, 0), q: gv16('q', 4, 0), v: gv16('v', 3, 0), wa: [0, 1, 2, 3].map((c) => g32('wa', c, 0)), om: gv16('om', 4, 0),
+    comp: gv16('comp', 4, 0), slip: gv16('slip', 4, 0), sink: gv16('sink', 4, 0), mu: gv16('mu', 4, 0), steer: g16('steer', 0, 0),
+  } as VehicleState
+}
 // ---------------------------------------------------------------- playback state (what TrainingSession keeps in the live app)
 let status: Status = 'idle'
 let speed = DEFAULT_SPEED
@@ -266,6 +273,7 @@ function restart() {
   resetLive()
   live.replay = null
   onMessage(helloMsg(-1))
+  app().setData({ vehicle: startPose() })
   ui({ pos: 0, episodes: 0, caption: introCaption() })
 }
 
