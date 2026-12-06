@@ -97,7 +97,7 @@ function Rig({ getState }: { getState: () => VehicleState | null }) {
 
   return (
     <>
-      {mode === 'orbit' && <OrbitControls ref={controls} makeDefault enableDamping maxDistance={500} minDistance={5} maxPolarAngle={Math.PI * 0.495} />}
+      {mode === 'orbit' && <OrbitControls ref={controls} makeDefault enableDamping zoomSpeed={4} maxDistance={500} minDistance={5} maxPolarAngle={Math.PI * 0.495} />}
       <directionalLight
         ref={sun}
         intensity={3.2}
