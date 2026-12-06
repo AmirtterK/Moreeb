@@ -34,23 +34,34 @@ function Markers() {
   )
 }
 
+/** White start line, draped over the dunes (a flat plane got buried by the slope). It crosses the truck's centre of mass, where the physics spawns it (start_z = 6). */
 function StartLine() {
   const t = useApp((s) => s.terrain)!
-  const y = useMemo(() => {
-    const { nx, x0, z0, dx, heights } = t
-    const i = Math.round((0 - x0) / dx), j = Math.round((6 - z0) / dx)
-    return heights[j * nx + i]
+  const geo = useMemo(() => {
+    const Z = 6, HALF_W = 0.6, X_MAX = 17, STEP = 0.5
+    const n = Math.round((2 * X_MAX) / STEP) + 1
+    const pos = new Float32Array(n * 2 * 3)
+    for (let i = 0; i < n; i++) {
+      const x = -X_MAX + i * STEP
+      pos.set([x, surfaceY(t, x, Z - HALF_W) + 0.06, Z - HALF_W], i * 6)
+      pos.set([x, surfaceY(t, x, Z + HALF_W) + 0.06, Z + HALF_W], i * 6 + 3)
+    }
+    const idx: number[] = []
+    for (let i = 0; i < n - 1; i++) {
+      const a = i * 2, b = a + 1, c = a + 2, d = a + 3
+      idx.push(a, c, b, b, c, d)
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+    g.setIndex(idx)
+    return g
   }, [t])
   return (
-    <group position={[0, y, 6]}>
-      <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[34, 1.2]} />
-        <meshBasicMaterial color="#ffffff" transparent opacity={0.55} />
-      </mesh>
-    </group>
+    <mesh geometry={geo}>
+      <meshBasicMaterial color="#ffffff" transparent opacity={0.55} side={THREE.DoubleSide} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
+    </mesh>
   )
 }
-
 function Rig({ getState }: { getState: () => VehicleState | null }) {
   const mode = useApp((s) => s.cameraMode)
   const { camera } = useThree()
