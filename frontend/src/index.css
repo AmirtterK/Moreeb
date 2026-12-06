@@ -4,6 +4,8 @@ html, body, #root { height: 100%; margin: 0; }
 @supports (height: 100dvh) { html, body, #root { height: 100dvh; } } /* phones: exclude the collapsing browser toolbar */
 body { font-family: ui-sans-serif, system-ui, "Segoe UI", sans-serif; color: #e4e4e7; overflow: hidden; overscroll-behavior: none; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 canvas { touch-action: none; display: block; }
+/* the 3D view owns every touch gesture, but the charts and network canvases inside the panels must let a finger drag scroll the panel */
+.panel canvas { touch-action: pan-y; }
 .panel { background: rgba(12, 12, 14, 0.80); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 10px; }
 
 /* touch screens: bigger hit targets inside the panels */
